@@ -350,6 +350,30 @@ setup_claude_plugins() {
   log_success "Claude plugins and skills ensured"
 }
 
+setup_herdr_plugins() {
+  log_info "Setting up herdr plugins..."
+
+  if ! command -v herdr &>/dev/null; then
+    log_warn "herdr not found; skipping herdr plugins"
+    return
+  fi
+
+  # herdr names a tab only when something sets its name; this plugin names
+  # tabs from what they run (git branch, Claude Code session, process)
+  if [[ "$(herdr plugin list 2>/dev/null)" == *herdr.auto-title* ]]; then
+    log_info "herdr plugin already installed: herdr.auto-title"
+    return
+  fi
+
+  if ! herdr plugin install kryptamine/herdr-auto-title --ref stable --yes; then
+    log_warn "failed to install herdr plugin herdr.auto-title"
+    return
+  fi
+  # starts it now; otherwise it starts with the next herdr server
+  herdr plugin action invoke herdr.auto-title.restart >/dev/null 2>&1 ||
+    log_info "herdr server not running; herdr.auto-title starts with it"
+}
+
 setup_rulesync() {
   log_info "Setting up rulesync..."
 
@@ -385,6 +409,7 @@ main() {
   setup_xinitrc
   setup_claude
   setup_claude_plugins
+  setup_herdr_plugins
   setup_rulesync
 
   log_success "Setup complete!"
