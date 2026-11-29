@@ -137,6 +137,24 @@ merge_mcp_union() {
     ' "${sources[@]}")"
   fi
 
+  # This repository is public, and ~/.claude.json holds whatever
+  # `claude mcp add -e` was given. Refuse literal env and header values and
+  # URLs carrying a query string or credentials; ${VAR} references pass.
+  # Secrets passed in args are not detected.
+  local -a literals
+  literals=("${(@f)$(print -r -- "${merged}" | jq -r '
+    .mcpServers | to_entries[] | .key as $server | .value
+    | ( ((.env // {}), (.headers // {})) | to_entries[]
+        | select(.value | tostring | test("^\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}$") | not)
+        | "\($server): \(.key)" ),
+      ( .url // empty | select(test("[?#]|//[^/]*@")) | "\($server): url" )
+  ')}")
+  if [[ -n "${literals[*]}" ]]; then
+    log_info "Refusing to write ${dest}: these MCP fields hold literal values; use \${VAR} references:"
+    printf '  - %s\n' "${literals[@]}"
+    return 1
+  fi
+
   mkdir -p "${dest:h}"
   print -r -- "${merged}" > "${dest}"
 }

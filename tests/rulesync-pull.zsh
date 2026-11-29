@@ -23,7 +23,7 @@ for skill in project-context third-party synced/account-id/account-skill; do
   printf -- '---\nname: %s\ndescription: d\n---\nbody\n' "${skill:t}" > "${home}/.claude/skills/${skill}/SKILL.md"
 done
 print -r -- '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo pulled-hook"}]}]}}' > "${home}/.claude/settings.json"
-print -r -- '{"mcpServers":{"from-claude":{"type":"stdio","command":"c"}}}' > "${home}/.claude.json"
+print -r -- '{"mcpServers":{"from-claude":{"type":"stdio","command":"c","env":{"TOKEN":"${TOKEN}"}}}}' > "${home}/.claude.json"
 print -r -- '{"mcpServers":{"from-cursor":{"type":"stdio","command":"x"}}}' > "${home}/.cursor/mcp.json"
 
 typeset -i failures=0
@@ -56,5 +56,13 @@ check "an empty imported .aiignore does not wipe the repo's" \
   grep -qx 'credentials/' "${repo}/.rulesync/.aiignore"
 check "nothing is written to ~/.rulesync" \
   test ! -e "${home}/.rulesync"
+
+# This repository is public: a literal key must stop the pull, not be committed.
+print -r -- '{"mcpServers":{"leaky":{"type":"http","url":"https://x.example/mcp","headers":{"Authorization":"Bearer sk-literal"}}}}' > "${home}/.claude.json"
+env HOME="${home}" "${repo}/bin/rulesync-pull" &>/dev/null && pull_status=0 || pull_status=$?
+check "pull fails when an MCP header holds a literal value" \
+  test "${pull_status}" -ne 0
+check "the literal value is not written to the repo's mcp.json" \
+  test -z "$(grep -l 'sk-literal' "${repo}/.rulesync/mcp.json")"
 
 ((failures == 0))
