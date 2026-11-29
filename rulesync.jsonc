@@ -3,7 +3,9 @@
   "targets": {
     "claudecode": ["*"],
     // cursor rules: global mode unsupported; applied via bin/rulesync-generate
-    "cursor": ["mcp", "commands", "subagents", "skills", "hooks"]
+    "cursor": ["mcp", "commands", "subagents", "skills", "hooks"],
+    // ignore: project scope only; checks: unsupported
+    "antigravity-cli": ["rules", "mcp", "commands", "subagents", "skills", "hooks"]
   },
   "outputRoots": [
     "."
