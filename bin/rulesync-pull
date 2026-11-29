@@ -21,13 +21,29 @@ import_tool() {
 {
   "\$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
   "targets": ["${tool}"],
-  "features": ["*"],
-  "global": true
+  "features": ["*"]
 }
 EOF
 
-  (cd "${tmpdir}" && rulesync import -g -t "${tool}" -f '*' -s)
+  # Project mode rooted at $HOME reads the same user-scope files as --global
+  # (except Claude Code's MCP, merged from ~/.claude.json below) and writes the
+  # sources to ${tmpdir}/.rulesync. --global would write them to ~/.rulesync.
+  (cd "${tmpdir}" && rulesync import -t "${tool}" -f '*' --output-root "${HOME}" -s)
   print -r -- "${tmpdir}"
+}
+
+# Copy the first source with any non-blank content over dest. A blank import
+# (rulesync writes a lone newline) means the tool has none of it — Claude Code
+# applies .aiignore only in project scope — not that the repository's copy
+# should be wiped.
+copy_first_nonblank() {
+  local dest=$1 src
+  shift
+  for src in "$@"; do
+    [[ -f "${src}" ]] && grep -q '[^[:space:]]' "${src}" || continue
+    cp "${src}" "${dest}"
+    return 0
+  done
 }
 
 # Only files this repository authors may be imported. Everything else in
@@ -155,22 +171,20 @@ main() {
 
   dedupe_flat_commands "${RULESYNC_DIR}/commands"
 
-  if [[ -f "${cursor_tmp}/.rulesync/mcp.json" ]] || [[ -f "${claude_tmp}/.rulesync/mcp.json" ]]; then
-    merge_mcp_union \
-      "${RULESYNC_DIR}/mcp.json" \
-      "${HOME}/.cursor/mcp.json" \
-      "${HOME}/.claude/.claude.json" \
-      "${cursor_tmp}/.rulesync/mcp.json" \
-      "${claude_tmp}/.rulesync/mcp.json"
-  fi
+  # Imports are spelled .jsonc, but they go into the repository's .json files:
+  # generate reads mcp.jsonc/hooks.jsonc first, so one placed beside them
+  # would take over.
+  merge_mcp_union \
+    "${RULESYNC_DIR}/mcp.json" \
+    "${HOME}/.cursor/mcp.json" \
+    "${HOME}/.claude.json" \
+    "${cursor_tmp}/.rulesync/mcp.jsonc" \
+    "${claude_tmp}/.rulesync/mcp.jsonc"
 
-  for file in hooks.json .aiignore; do
-    if [[ -f "${claude_tmp}/.rulesync/${file}" ]]; then
-      cp "${claude_tmp}/.rulesync/${file}" "${RULESYNC_DIR}/${file}"
-    elif [[ -f "${cursor_tmp}/.rulesync/${file}" ]]; then
-      cp "${cursor_tmp}/.rulesync/${file}" "${RULESYNC_DIR}/${file}"
-    fi
-  done
+  copy_first_nonblank "${RULESYNC_DIR}/hooks.json" \
+    "${claude_tmp}/.rulesync/hooks.jsonc" "${cursor_tmp}/.rulesync/hooks.jsonc"
+  copy_first_nonblank "${RULESYNC_DIR}/.aiignore" \
+    "${claude_tmp}/.rulesync/.aiignore" "${cursor_tmp}/.rulesync/.aiignore"
 
   if (( ${#SKIPPED_FILES[@]} )); then
     log_info "Skipped ${#SKIPPED_FILES[@]} third-party file(s) (not in .rulesync/.owned):"
