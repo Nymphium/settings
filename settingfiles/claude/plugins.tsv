@@ -12,7 +12,34 @@ skill	https://github.com/mattpocock/skills	grilling
 # grill-with-docs is another entry point: it calls grilling and domain-modeling.
 skill	https://github.com/mattpocock/skills	grill-with-docs
 skill	https://github.com/mattpocock/skills	domain-modeling
+# The other skills mattpocock/skills publishes in its plugin manifest; its
+# in-progress/ drafts and misc/ course tooling are left out.
+skill	https://github.com/mattpocock/skills	ask-matt
+skill	https://github.com/mattpocock/skills	diagnosing-bugs
+skill	https://github.com/mattpocock/skills	triage
+skill	https://github.com/mattpocock/skills	improve-codebase-architecture
+skill	https://github.com/mattpocock/skills	setup-matt-pocock-skills
+skill	https://github.com/mattpocock/skills	tdd
+skill	https://github.com/mattpocock/skills	to-spec
+skill	https://github.com/mattpocock/skills	to-tickets
+skill	https://github.com/mattpocock/skills	wayfinder
+skill	https://github.com/mattpocock/skills	implement
+skill	https://github.com/mattpocock/skills	implement-spec
+skill	https://github.com/mattpocock/skills	prototype
+skill	https://github.com/mattpocock/skills	research
+skill	https://github.com/mattpocock/skills	codebase-design
+skill	https://github.com/mattpocock/skills	code-review
+skill	https://github.com/mattpocock/skills	pr
+skill	https://github.com/mattpocock/skills	retro
+skill	https://github.com/mattpocock/skills	wizard
+skill	https://github.com/mattpocock/skills	handoff
+skill	https://github.com/mattpocock/skills	teach
+skill	https://github.com/mattpocock/skills	to-questionnaire
+skill	https://github.com/mattpocock/skills	wait-what
+skill	https://github.com/mattpocock/skills	writing-for-agents
 marketplace	ast-grep/agent-skill	ast-grep@ast-grep-marketplace
+# pstack's upstream is Cursor's plugin repository, which also publishes a Claude Code build.
+marketplace	cursor/plugins	pstack@cursor-plugins
 skill	https://github.com/microsoft/playwright-cli	playwright-cli
 skill	https://github.com/kotek-7/dotfiles	sanitize-artifacts
 #
