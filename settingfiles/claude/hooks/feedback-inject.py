@@ -60,8 +60,10 @@ def main():
     print(
         json.dumps(
             {
-                "hookSpecificOutput": {"hookEventName": "UserPromptSubmit"},
-                "additionalContext": build_context(rules),
+                "hookSpecificOutput": {
+                    "hookEventName": "UserPromptSubmit",
+                    "additionalContext": build_context(rules),
+                }
             },
             ensure_ascii=False,
         )

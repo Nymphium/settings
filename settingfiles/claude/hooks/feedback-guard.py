@@ -79,15 +79,17 @@ def main():
         if severity == "deny":
             decision = "deny"
         elif severity in ("ask", "block") and decision != "deny":
-            decision = "escalate"
+            decision = "ask"
 
     reason = "\n".join(reasons)
     if decision is None:  # warn only: let the call through, but say it out loud
         print(
             json.dumps(
                 {
-                    "hookSpecificOutput": {"hookEventName": "PreToolUse"},
-                    "additionalContext": "Feedback warning:\n" + reason,
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "additionalContext": "Feedback warning:\n" + reason,
+                    }
                 },
                 ensure_ascii=False,
             )
