@@ -64,13 +64,18 @@ sidebar_collapsed_mode = "hidden"
 prompt_new_tab_name = false
 
 tab_bar_position = "bottom"
-tab_bar_right_separator = " │ "
+# powerline's thin arrow. herdr draws every segment in the same colors and strips
+# ANSI from command output, so powerline's colored blocks are not possible.
+tab_bar_right_separator = "  "
+# the segments tmux-powerkit showed: workspace (tmux session), battery, cpu,
+# memory, hostname. herdr has no left-side segments, so the workspace leads here.
 tab_bar_right = [
+  { type = "command", command = '$HOME/bin/herdr-status workspace', interval_seconds = 1 },
+  { type = "command", command = '$HOME/bin/herdr-status battery', interval_seconds = 60 },
+  { type = "command", command = '$HOME/bin/herdr-status cpu', interval_seconds = 5 },
+  { type = "command", command = '$HOME/bin/herdr-status mem', interval_seconds = 5 },
+  { type = "command", command = '$HOME/bin/herdr-status host', interval_seconds = 3600 },
   { type = "zoom" },
-  { type = "command", command = 'pmset -g batt | awk -F"[;\t]" "/%/ {gsub(/ /, \"\", \$2); print \"BAT \" \$2}"', interval_seconds = 60, timeout_seconds = 2 },
-  { type = "command", command = 'ps -A -o %cpu= | awk -v n="$(sysctl -n hw.ncpu)" "{s += \$1} END {printf \"CPU %d%%\n\", s / n}"', interval_seconds = 5, timeout_seconds = 2 },
-  { type = "command", command = 'memory_pressure | awk "/free percentage/ {printf \"MEM %d%%\n\", 100 - \$5}"', interval_seconds = 5, timeout_seconds = 2 },
-  { type = "hostname" },
 ]
 
 [experimental]

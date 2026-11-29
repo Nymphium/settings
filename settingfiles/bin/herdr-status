@@ -1,0 +1,78 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+# One segment of herdr's tab bar (ui.tab_bar_right):
+# herdr-status workspace|cpu|mem|battery|host
+# Prints "<icon> <value>" on one line, or nothing when the segment does not
+# apply (no battery), which makes herdr hide it. Icons are Nerd Font glyphs.
+# Linux reads /proc and /sys; macOS has neither and uses its own commands.
+
+percent() {
+  printf '%s %d%%\n' "$1" "$2"
+}
+
+[[ "$(uname -s)" == Darwin ]] && macos=true || macos=false
+
+case "${1:-}" in
+  workspace)
+    # herdr gives status commands the active workspace and its own path
+    [[ -n "${HERDR_ACTIVE_WORKSPACE_ID:-}" ]] || exit 0
+    local json
+    json="$("${HERDR_BIN_PATH:-herdr}" workspace get "${HERDR_ACTIVE_WORKSPACE_ID}" 2>/dev/null)" || exit 0
+    # The first "label" is the workspace's own. Matched here rather than with
+    # jq, which macOS before 15 does not ship; JSON escapes stay as written.
+    [[ "${json}" =~ '"label":"(([^"\\]|\\.)*)"' ]] || exit 0
+    print -r -- $''" ${match[1]}"
+    ;;
+  cpu)
+    if $macos; then
+      percent $'' "$(ps -A -o %cpu= | awk -v n="$(sysctl -n hw.ncpu)" '{s += $1} END {printf "%d", s / n}')"
+    else
+      # Busy share of all CPU time over half a second. The first /proc/stat
+      # line is: cpu user nice system idle iowait irq softirq steal ...
+      local -a before after
+      read -rA before < /proc/stat
+      sleep 0.5
+      read -rA after < /proc/stat
+      local -i total=0 idle i
+      for i in {2..9}; do total=$(( total + after[i] - before[i] )); done
+      idle=$(( after[5] + after[6] - before[5] - before[6] ))
+      percent $'' $(( total > 0 ? 100 * (total - idle) / total : 0 ))
+    fi
+    ;;
+  mem)
+    if $macos; then
+      # last line: "System-wide memory free percentage: 57%"
+      percent $'\U000F035B' "$(memory_pressure | awk '/free percentage/ {printf "%d", 100 - $5}')"
+    else
+      percent $'\U000F035B' "$(awk '/^MemTotal:/ {t = $2} /^MemAvailable:/ {a = $2} END {printf "%d", 100 * (t - a) / t}' /proc/meminfo)"
+    fi
+    ;;
+  battery)
+    local level="" state=""
+    if $macos; then
+      # " -InternalBattery-0 (id=...)<TAB>85%; charging; 1:02 remaining present: true"
+      # A Mac without a battery prints no such line.
+      read -r level state <<<"$(pmset -g batt | awk '/InternalBattery/ && match($0, /[0-9]+%;[^;]*/) {s = substr($0, RSTART, RLENGTH); sub(/%;/, " ", s); print s; exit}')"
+    else
+      local -a batteries=(/sys/class/power_supply/BAT*(N))
+      if (( ${#batteries} )); then
+        level="$(<"${batteries[1]}/capacity")"
+        state="$(<"${batteries[1]}/status")"
+      fi
+    fi
+    [[ -n "${level}" ]] || exit 0
+    if [[ "${state:l}" == charging ]]; then
+      percent $'\U000F0084' "${level}"
+    else
+      percent $'\U000F0079' "${level}"
+    fi
+    ;;
+  host)
+    print -r -- $'\U000F048B'" ${HOST%%.*}"
+    ;;
+  *)
+    print -u2 "usage: herdr-status workspace|cpu|mem|battery|host"
+    exit 2
+    ;;
+esac
