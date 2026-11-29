@@ -3,32 +3,37 @@
   "hooks": {
     "postToolUse": [
       {
-        "matcher": "Write|Edit",
-        "command": ".rulesync/hooks/format.sh"
+        "type": "command",
+        "command": "./.rulesync/hooks/format.sh",
+        "matcher": "Write|Edit"
       }
     ],
     "sessionStart": [
       {
-        "matcher": "*",
+        "type": "command",
         "command": "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
-        "timeout": 10
+        "timeout": 10,
+        "matcher": "*"
       }
     ],
     "beforeSubmitPrompt": [
       {
+        "type": "command",
         "command": "python3 \"$HOME/.claude/hooks/feedback-inject.py\"",
         "timeout": 10
       }
     ],
     "preToolUse": [
       {
-        "matcher": "Bash|Edit|Write|MultiEdit",
+        "type": "command",
         "command": "python3 \"$HOME/.claude/hooks/feedback-guard.py\"",
-        "timeout": 10
+        "timeout": 10,
+        "matcher": "Bash|Edit|Write|MultiEdit"
       }
     ],
     "stop": [
       {
+        "type": "command",
         "command": "python3 \"$HOME/.claude/hooks/feedback-stop-check.py\"",
         "timeout": 15
       }
