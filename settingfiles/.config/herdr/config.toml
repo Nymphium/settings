@@ -72,8 +72,8 @@ tab_bar_right_separator = "  "
 tab_bar_right = [
   { type = "command", command = '$HOME/bin/herdr-status workspace', interval_seconds = 1 },
   { type = "command", command = '$HOME/bin/herdr-status battery', interval_seconds = 60 },
-  { type = "command", command = '$HOME/bin/herdr-status cpu', interval_seconds = 5 },
-  { type = "command", command = '$HOME/bin/herdr-status mem', interval_seconds = 5 },
+  { type = "command", command = '$HOME/bin/herdr-status cpu', interval_seconds = 2 },
+  { type = "command", command = '$HOME/bin/herdr-status mem', interval_seconds = 2 },
   { type = "command", command = '$HOME/bin/herdr-status host', interval_seconds = 3600 },
   { type = "zoom" },
 ]
