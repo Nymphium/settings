@@ -3,6 +3,8 @@ root: true
 targets: ["*"]
 description: "Global rules for every session: stance, protocols, and general development guidelines"
 globs: ["**/*"]
+cursor:
+  alwaysApply: true
 ---
 
 - These rules are global: they apply to every session, in any project.
