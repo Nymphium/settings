@@ -130,7 +130,8 @@ setup_antidote() {
     log_info "Cloning Antidote..."
     git clone --depth=1 https://github.com/mattmc3/antidote.git "$antidote_dir"
   else
-    log_info "Antidote already installed."
+    log_info "Updating Antidote..."
+    git -C "$antidote_dir" pull --ff-only --quiet || log_warn "failed to update Antidote"
   fi
 
   local custom_dst="${antidote_dir}/custom"
@@ -253,7 +254,8 @@ setup_tmux() {
     log_info "Cloning tpm..."
     git clone https://github.com/tmux-plugins/tpm "$tpm_dir"
   else
-    log_info "tpm already installed."
+    log_info "Updating tpm..."
+    git -C "$tpm_dir" pull --ff-only --quiet || log_warn "failed to update tpm"
   fi
 }
 
@@ -328,7 +330,11 @@ setup_claude_plugins() {
         if [[ -f "$settings" ]] && command -v jq &>/dev/null &&
           jq -e --arg k "${plugin}@${marketplace}" \
             '(.enabledPlugins // {}) | has($k)' "$settings" &>/dev/null; then
-          log_info "plugin already installed: ${plugin}@${marketplace}"
+          # the plugin's latest version is whatever the local marketplace copy lists
+          log_info "Updating plugin: ${plugin}@${marketplace}"
+          { claude plugin marketplace update "$marketplace" &&
+            claude plugin update "${plugin}@${marketplace}" } ||
+            log_warn "failed to update plugin ${plugin}@${marketplace}"
         else
           claude plugin install "${plugin}@${marketplace}"
         fi
@@ -404,11 +410,11 @@ setup_rulesync() {
   # the installer drops the binary here without touching PATH
   path=("${HOME}/.rulesync/bin" $path)
 
-  if ! command -v rulesync &>/dev/null; then
-    log_info "Installing rulesync..."
-    curl -fsSL https://github.com/dyoshikawa/rulesync/releases/latest/download/install.sh | bash
-  else
-    log_info "rulesync already installed."
+  # the installer fetches the latest release every time, so a rerun updates
+  log_info "Installing the latest rulesync..."
+  if ! curl -fsSL https://github.com/dyoshikawa/rulesync/releases/latest/download/install.sh | bash; then
+    command -v rulesync &>/dev/null || { log_error "failed to install rulesync"; return 1 }
+    log_warn "failed to update rulesync; keeping the installed one"
   fi
 
   log_info "Synchronizing AI tool configurations..."
