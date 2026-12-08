@@ -287,7 +287,8 @@ setup_claude() {
   done
 
   # The hook entries in ~/.claude/settings.json come from .rulesync/hooks.json
-  # via setup_rulesync — anything not listed there is dropped on generate.
+  # via setup_rulesync. An entry removed from there is dropped on generate;
+  # entries other tools registered (rtk) are kept.
 }
 
 setup_claude_plugins() {
@@ -404,6 +405,28 @@ setup_herdr_plugins() {
     log_info "herdr server not running; herdr.auto-title starts with it"
 }
 
+setup_rtk() {
+  # rtk compresses the command output Claude Code and Cursor read. The
+  # installer fetches the latest release every time, so a rerun updates.
+  log_info "Installing the latest rtk..."
+
+  # the installer drops the binary here without touching PATH
+  path=("${HOME}/.local/bin" $path)
+
+  if ! curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh; then
+    command -v rtk &>/dev/null || { log_warn "failed to install rtk"; return }
+    log_warn "failed to update rtk; keeping the installed one"
+  fi
+
+  # rtk owns its hook entries; rulesync keeps them on generate
+  # (preserveUnownedHooks in rulesync.jsonc). --hook-only: the default also
+  # adds a reference to ~/.claude/CLAUDE.md, which rulesync generates.
+  rtk init -g --hook-only --auto-patch </dev/null >/dev/null ||
+    log_warn "failed to register the rtk hook for Claude Code"
+  rtk init -g --agent cursor --auto-patch </dev/null >/dev/null ||
+    log_warn "failed to register the rtk hook for Cursor"
+}
+
 setup_rulesync() {
   log_info "Setting up rulesync..."
 
@@ -440,6 +463,7 @@ main() {
   setup_claude
   setup_claude_plugins
   setup_herdr_plugins
+  setup_rtk
   setup_rulesync
 
   log_success "Setup complete!"

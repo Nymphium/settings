@@ -16,6 +16,10 @@
   // the launchdarkly set) on each run. Third-party content is installed from
   // upstream (settingfiles/claude/plugins.tsv) and must survive generate.
   "delete": false,
+  // Generate replaces each tool's hook list otherwise. rtk registers its own
+  // hook per tool (setup.sh runs `rtk init`), and a tool-specific block in
+  // .rulesync/hooks.json would replace the shared entries for that event.
+  "preserveUnownedHooks": true,
   "verbose": false,
   "silent": false,
   "global": true,
