@@ -301,8 +301,11 @@ setup_claude_plugins() {
 
   local settings="${TARGET_DIR}/.claude/settings.json"
   local kind source target marketplace plugin
+  local -a installed_skills=()
 
-  while IFS=$'\t' read -r kind source target; do
+  # The manifest is read from fd 3: npx, claude and git read stdin and would
+  # swallow the remaining entries.
+  while IFS=$'\t' read -r -u 3 kind source target; do
     [[ -z "$kind" || "$kind" == \#* ]] && continue
 
     case "$kind" in
@@ -335,17 +338,38 @@ setup_claude_plugins() {
         # --agent '*' installs into ~/.agents/skills and links it into every
         # agent that reads from there, so a skill is not Claude-only.
         if [[ -d "${TARGET_DIR}/.agents/skills/${target}" ]]; then
-          log_info "skill already installed: ${target}"
+          installed_skills+=("$target")
         else
           npx -y skills add "$source" --skill "$target" --agent '*' --global --yes
         fi
+        ;;
+
+      gist)
+        # The skills CLI cannot install from a gist. A gist clones as a
+        # repository with SKILL.md at its root, which is a skill folder as is.
+        if [[ -d "${TARGET_DIR}/.agents/skills/${target}" ]]; then
+          log_info "Updating skill: ${target}"
+          git -C "${TARGET_DIR}/.agents/skills/${target}" pull --ff-only --quiet ||
+            log_warn "failed to update skill ${target}"
+        else
+          git clone --quiet "$source" "${TARGET_DIR}/.agents/skills/${target}"
+        fi
+        # Claude Code reads ~/.claude/skills, not ~/.agents/skills
+        link_file "${TARGET_DIR}/.agents/skills/${target}" "${TARGET_DIR}/.claude/skills/${target}"
         ;;
 
       *)
         log_warn "unknown entry kind in ${manifest}: ${kind}"
         ;;
     esac
-  done < "$manifest"
+  done 3< "$manifest"
+
+  # one call, so each source repository is fetched once
+  if (( ${#installed_skills} )); then
+    log_info "Updating skills: ${installed_skills[*]}"
+    npx -y skills update "${installed_skills[@]}" --global --yes ||
+      log_warn "failed to update skills"
+  fi
 
   log_success "Claude plugins and skills ensured"
 }

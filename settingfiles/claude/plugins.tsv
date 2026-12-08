@@ -42,6 +42,16 @@ marketplace	ast-grep/agent-skill	ast-grep@ast-grep-marketplace
 marketplace	cursor/plugins	pstack@cursor-plugins
 skill	https://github.com/microsoft/playwright-cli	playwright-cli
 skill	https://github.com/kotek-7/dotfiles	sanitize-artifacts
+skill	https://github.com/vercel-labs/skills	find-skills
+skill	https://github.com/mindrally/skills	technical-writing
+skill	https://github.com/launchdarkly/agent-skills	launchdarkly-flag-cleanup
+skill	https://github.com/launchdarkly/agent-skills	launchdarkly-flag-command
+skill	https://github.com/launchdarkly/agent-skills	launchdarkly-flag-discovery
+skill	https://github.com/launchdarkly/agent-skills	launchdarkly-flag-drift
+skill	https://github.com/launchdarkly/agent-skills	launchdarkly-flag-targeting
+skill	https://github.com/launchdarkly/agent-skills	should-flag-change
+# kind "gist": a gist whose root holds the skill's SKILL.md, cloned as the skill folder
+gist	https://gist.github.com/fd287c3133457c4fd8f5601d34aa817d.git	japanese-tech-writing
 #
 # treesitter-patterns: kept only in ~/.claude/commands on this machine.
 # Upstream is most likely Consiliency/treesitter-chunker (MIT) but the skill
