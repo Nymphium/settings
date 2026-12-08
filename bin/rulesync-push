@@ -3,8 +3,6 @@ set -euo pipefail
 
 cd "${0:a:h:h}"
 
-git config core.hooksPath .githooks
-
 readonly BRANCH="rulesync/$(hostname -s)"
 
 "${0:a:h}/rulesync-pull"
