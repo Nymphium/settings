@@ -123,15 +123,19 @@ copy_file() {
 # ------------------------------------------------------------------------------
 
 setup_antidote() {
+  local mode="${1:-install}"
   log_info "Setting up Antidote..."
   local antidote_dir="${TARGET_DIR}/.antidote"
   
   if [[ ! -d "$antidote_dir" ]]; then
     log_info "Cloning Antidote..."
     git clone --depth=1 https://github.com/mattmc3/antidote.git "$antidote_dir"
+  elif [[ "$mode" == "update" ]]; then
+    log_info "Updating Antidote and zsh plugins..."
+    (source "${antidote_dir}/antidote.zsh" && antidote update) ||
+      log_warn "failed to update Antidote"
   else
-    log_info "Updating Antidote..."
-    git -C "$antidote_dir" pull --ff-only --quiet || log_warn "failed to update Antidote"
+    log_info "Antidote already installed."
   fi
 
   local custom_dst="${antidote_dir}/custom"
@@ -246,21 +250,9 @@ setup_dotfiles() {
   fi
 }
 
-setup_tmux() {
-  log_info "Setting up Tmux Plugin Manager (tpm)..."
-  local tpm_dir="${TARGET_DIR}/.tmux/plugins/tpm"
-
-  if [[ ! -d "$tpm_dir" ]]; then
-    log_info "Cloning tpm..."
-    git clone https://github.com/tmux-plugins/tpm "$tpm_dir"
-  else
-    log_info "Updating tpm..."
-    git -C "$tpm_dir" pull --ff-only --quiet || log_warn "failed to update tpm"
-  fi
-}
-
 setup_xinitrc() {
-  log_info "Setting up .xinitrc..."
+  if ! is_linux; then return; fi
+  log_info "Setting up .xinitrc (Linux)..."
   # Original script copied it.
   copy_file "${SETTING_FILES}/.xinitrc" "${TARGET_DIR}/.xinitrc"
 }
@@ -292,6 +284,7 @@ setup_claude() {
 }
 
 setup_claude_plugins() {
+  local mode="${1:-install}"
   log_info "Setting up Claude Code plugins and skills..."
 
   local manifest="${SETTING_FILES}/claude/plugins.tsv"
@@ -331,11 +324,15 @@ setup_claude_plugins() {
         if [[ -f "$settings" ]] && command -v jq &>/dev/null &&
           jq -e --arg k "${plugin}@${marketplace}" \
             '(.enabledPlugins // {}) | has($k)' "$settings" &>/dev/null; then
-          # the plugin's latest version is whatever the local marketplace copy lists
-          log_info "Updating plugin: ${plugin}@${marketplace}"
-          { claude plugin marketplace update "$marketplace" &&
-            claude plugin update "${plugin}@${marketplace}" } ||
-            log_warn "failed to update plugin ${plugin}@${marketplace}"
+          if [[ "$mode" == "update" ]]; then
+            # the plugin's latest version is whatever the local marketplace copy lists
+            log_info "Updating plugin: ${plugin}@${marketplace}"
+            { claude plugin marketplace update "$marketplace" &&
+              claude plugin update "${plugin}@${marketplace}" } ||
+              log_warn "failed to update plugin ${plugin}@${marketplace}"
+          else
+            log_info "plugin already installed: ${plugin}@${marketplace}"
+          fi
         else
           claude plugin install "${plugin}@${marketplace}"
         fi
@@ -345,7 +342,11 @@ setup_claude_plugins() {
         # --agent '*' installs into ~/.agents/skills and links it into every
         # agent that reads from there, so a skill is not Claude-only.
         if [[ -d "${TARGET_DIR}/.agents/skills/${target}" ]]; then
-          installed_skills+=("$target")
+          if [[ "$mode" == "update" ]]; then
+            installed_skills+=("$target")
+          else
+            log_info "skill already installed: ${target}"
+          fi
         else
           npx -y skills add "$source" --skill "$target" --agent '*' --global --yes
         fi
@@ -355,9 +356,13 @@ setup_claude_plugins() {
         # The skills CLI cannot install from a gist. A gist clones as a
         # repository with SKILL.md at its root, which is a skill folder as is.
         if [[ -d "${TARGET_DIR}/.agents/skills/${target}" ]]; then
-          log_info "Updating skill: ${target}"
-          git -C "${TARGET_DIR}/.agents/skills/${target}" pull --ff-only --quiet ||
-            log_warn "failed to update skill ${target}"
+          if [[ "$mode" == "update" ]]; then
+            log_info "Updating skill: ${target}"
+            git -C "${TARGET_DIR}/.agents/skills/${target}" pull --ff-only --quiet ||
+              log_warn "failed to update skill ${target}"
+          else
+            log_info "skill already installed: ${target}"
+          fi
         else
           git clone --quiet "$source" "${TARGET_DIR}/.agents/skills/${target}"
         fi
@@ -382,6 +387,7 @@ setup_claude_plugins() {
 }
 
 setup_herdr_plugins() {
+  local mode="${1:-install}"
   log_info "Setting up herdr plugins..."
 
   if ! command -v herdr &>/dev/null; then
@@ -392,15 +398,21 @@ setup_herdr_plugins() {
   # herdr names a tab only when something sets its name; this plugin names
   # tabs from what they run (git branch, Claude Code session, process)
   if [[ "$(herdr plugin list 2>/dev/null)" == *herdr.auto-title* ]]; then
-    log_info "herdr plugin already installed: herdr.auto-title"
-    return
-  fi
-
-  if ! herdr plugin install kryptamine/herdr-auto-title --ref stable --yes; then
+    if [[ "$mode" != "update" ]]; then
+      log_info "herdr plugin already installed: herdr.auto-title"
+      return
+    fi
+    log_info "Updating herdr plugin: herdr.auto-title"
+    if ! herdr plugin update herdr.auto-title --yes; then
+      log_warn "failed to update herdr plugin herdr.auto-title"
+      return
+    fi
+  elif ! herdr plugin install kryptamine/herdr-auto-title --ref stable --yes; then
     log_warn "failed to install herdr plugin herdr.auto-title"
     return
   fi
-  # starts it now; otherwise it starts with the next herdr server
+
+  # starts or reloads it now; otherwise it starts with the next herdr server
   herdr plugin action invoke herdr.auto-title.restart >/dev/null 2>&1 ||
     log_info "herdr server not running; herdr.auto-title starts with it"
 }
@@ -448,18 +460,59 @@ setup_rulesync() {
 # Main Execution
 # ------------------------------------------------------------------------------
 
+usage() {
+  cat <<'EOF'
+Usage: setup.sh [update-plugins]
+
+  (no args)        Install configs, links, tools, and any missing plugins
+  update-plugins   Update app plugins (Antidote/zsh, Claude Code/skills, herdr)
+EOF
+}
+
+update_plugins() {
+  log_info "Updating app plugins..."
+  setup_antidote update
+  setup_claude_plugins update
+  setup_herdr_plugins update
+  log_success "Plugin update complete!"
+}
+
 main() {
+  case "${1:-}" in
+    "")
+      ;;
+    update-plugins|--update-plugins)
+      if (( $# > 1 )); then
+        log_error "unexpected arguments: ${*:2}"
+        usage >&2
+        return 1
+      fi
+      update_plugins
+      return
+      ;;
+    -h|--help)
+      usage
+      return
+      ;;
+    *)
+      log_error "unknown command: $1"
+      usage >&2
+      return 1
+      ;;
+  esac
+
   log_info "Starting setup..."
   log_info "OS: $(uname -s)"
   log_info "Repo Root: ${REPO_ROOT}"
 
   setup_antidote
-  setup_gtk
   setup_binaries
   setup_configs
   setup_dotfiles
-  setup_tmux
-  setup_xinitrc
+  if is_linux; then
+    setup_gtk
+    setup_xinitrc
+  fi
   setup_claude
   setup_claude_plugins
   setup_herdr_plugins

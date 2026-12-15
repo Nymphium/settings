@@ -7,7 +7,7 @@ Personal dotfiles and configuration management for macOS/Linux environments.
 - `settingfiles/` — config files symlinked to `$HOME` via `setup.sh`
   - `.config/` — XDG config (tmux, herdr, git, alacritty, wezterm, ghostty, karabiner, starship, awesome, fontconfig)
   - `bin/` — user scripts
-- `setup.sh` — idempotent installer (zsh, non-interactive)
+- `setup.sh` — idempotent installer (zsh, non-interactive); `setup.sh update-plugins` updates app plugins
 - `setup_sudo.sh` — privileged setup
 - `rulesync.jsonc` — rulesync config (Claude Code / Cursor global sync)
 - `.rulesync/` — unified AI rules source (rules, MCP, commands, skills, hooks)
