@@ -47,5 +47,6 @@ cursor:
 
 - For other readers (PR descriptions, issues, docs, messages, code comments), write only what they need to act: no work notes (progress logs, investigation traces, "changed X per review", TODO-for-self), nothing obvious, no unrequested proposals, no separate caveat section.
 - No coined terms or private abbreviations. Every number says what it counts.
+- Before showing a number, table column, or figure, decide what the reader should judge from it and show it in the form that supports that judgment: `rewrites the shared modal ten screens use`, not `+610/−108`. Leave out what supports no judgment. Decide again each time you show it.
 - Never identify something by a bare identifier (ADR/issue/PR number, commit hash, filename, URL). Say what it is and put the identifier in parentheses: `the ADR that makes TypeScript the standard language (magna-carta 0002)`, not `ADR-0002`. Link text names the subject too.
 - Every line says what it refers to when read on its own.
